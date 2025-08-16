@@ -67,7 +67,7 @@ defmodule AshCrudWeb.Resource.FormLive do
       </div>
         <footer>
           <.button phx-disable-with="Saving..." variant="primary">Save Owner</.button>
-          <.button navigate="{@root_url}/#{@resource}">Cancel</.button>
+          <.button navigate={"#{@root_url}/#{@resource}"}>Cancel</.button>
         </footer>
       </.form>
     </Layouts.app>
@@ -99,6 +99,7 @@ defmodule AshCrudWeb.Resource.FormLive do
           |> put_flash(:error, "Could not save owner data")
           |> assign(:form, form)
 
+        dbg(socket.assigns.form)
         {:noreply, socket}
     end
   end

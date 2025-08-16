@@ -13,6 +13,9 @@ defmodule AshCrudWeb.Resource.IndexLive do
     root_url =
       Spark.Dsl.Extension.get_opt(resource, [:crud], :root_url, nil, true)
 
+    crud_layout =
+      Spark.Dsl.Extension.get_opt(resource, [:crud, :read], :layout, nil, true)
+
     records =
       resource
       |> Ash.Query.select(attributes)
@@ -26,53 +29,58 @@ defmodule AshCrudWeb.Resource.IndexLive do
       |> assign(:short_name, short_name)
       |> assign(:plural_name, plural_name)
       |> assign(:root_url, root_url)
+      |> assign(:crud_layout, crud_layout)
       |> assign(:records, records)
 
     {:ok, socket}
   end
 
   def render(assigns) do
-    ~H"""
-    <Layouts.app {assigns}>
-      <.header>
-        Listing {@plural_name} 
-        <:actions>
-          <.button variant="primary" navigate={"#{@root_url}/#{@resource}/new"}>
-            <.icon name="hero-plus" /> New {@short_name} 
-          </.button>
-        </:actions>
-      </.header>
-      <.table
-        id="customers"
-        rows={@records}
-        row_click={fn record -> JS.navigate("#{@root_url}/#{@resource}/#{record.id}") end}
-      >
+    if assigns.crud_layout do
+      assigns.crud_layout.(assigns)
+    else
+      ~H"""
+      <Layouts.app {assigns}>
+        <.header>
+          Listing {@plural_name} 
+          <:actions>
+            <.button variant="primary" navigate={"#{@root_url}/#{@resource}/new"}>
+              <.icon name="hero-plus" /> New {@short_name} 
+            </.button>
+          </:actions>
+        </.header>
+        <.table
+          id="customers"
+          rows={@records}
+          row_click={fn record -> JS.navigate("#{@root_url}/#{@resource}/#{record.id}") end}
+        >
 
-        <:col 
-          :let={record} 
-          :for={field <- @attributes} 
-          label={String.capitalize(Atom.to_string(field))}>
-          {Map.get(record, field)}
-        </:col>
+          <:col 
+            :let={record} 
+            :for={field <- @attributes} 
+            label={String.capitalize(Atom.to_string(field))}>
+            {Map.get(record, field)}
+          </:col>
 
-        <:action :let={record}>
-          <div class="sr-only">
-            <.link navigate={"/crud/#{@resource}/#{record.id}"}>Show</.link>
-          </div>
-          <.link navigate={"/crud/#{@resource}/#{record.id}/edit"}>Edit</.link>
-        </:action>
-        <:action :let={record}>
-          <.link
-            phx-click={JS.push("delete-record", value: %{id: record.id}) |> hide("##{record.id}")}
-            data-confirm="Are you sure?"
-          >
-            Delete
-          </.link>
-        </:action>
-      </.table>
+          <:action :let={record}>
+            <div class="sr-only">
+              <.link navigate={"/crud/#{@resource}/#{record.id}"}>Show</.link>
+            </div>
+            <.link navigate={"/crud/#{@resource}/#{record.id}/edit"}>Edit</.link>
+          </:action>
+          <:action :let={record}>
+            <.link
+              phx-click={JS.push("delete-record", value: %{id: record.id}) |> hide("##{record.id}")}
+              data-confirm="Are you sure?"
+            >
+              Delete
+            </.link>
+          </:action>
+        </.table>
 
-    </Layouts.app>
-    """
+      </Layouts.app>
+      """
+    end
   end
 
   def handle_event("delete-record", %{"id" => record_id}, socket) do
